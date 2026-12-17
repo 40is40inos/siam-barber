@@ -15,11 +15,13 @@ export function DoneStep({
   onNew,
   lang,
   t,
+  telegramBot,
 }: {
   booking: PublicBooking;
   onNew: () => void;
   lang: Lang;
   t: Dict;
+  telegramBot?: string;
 }) {
   const service = booking.serviceInfo;
   // This step only renders after a booking, in the browser, so window/navigator are available.
@@ -84,6 +86,17 @@ export function DoneStep({
           <CalendarIcon />
           {t.addCalendar}
         </a>
+        {telegramBot && (
+          <a
+            href={`https://t.me/${encodeURIComponent(telegramBot)}?start=${lang}_${booking.token}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn--ghost h-13 w-full py-4"
+          >
+            <TelegramIcon />
+            {t.telegramRemind}
+          </a>
+        )}
         <p className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-faint">
           <span>{t.otherCalendars}</span>
           <a href={google} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
@@ -162,6 +175,14 @@ function SuccessMark() {
         />
       </motion.svg>
     </div>
+  );
+}
+
+function TelegramIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+      <path d="M21 4 3 11.5l6.5 2.2M21 4l-3 16-8.5-6.3M21 4 9.5 13.7V19l3-3.2" />
+    </svg>
   );
 }
 

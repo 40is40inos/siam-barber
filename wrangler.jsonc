@@ -1,9 +1,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"main": ".open-next/worker.js",
+	"main": "custom-worker.ts",
 	"name": "siam-barber",
 	"compatibility_date": "2026-11-13",
-	// Keep variables/secrets set in the Cloudflare dashboard (DATABASE_URL, ADMIN_PASSWORD, …) across deploys.
+	// Keep variables/secrets set in the Cloudflare dashboard (DATABASE_URL, TELEGRAM_*, …) across deploys.
 	"keep_vars": true,
 	"compatibility_flags": [
 		"nodejs_compat",
@@ -21,6 +21,8 @@
 			"service": "siam-barber"
 		}
 	],
+	// Hourly: sends Telegram reminders (see custom-worker.ts).
+	"triggers": { "crons": ["0 * * * *"] },
 	"images": {
 		// Enable image optimization
 		// see https://opennext.js.org/cloudflare/howtos/image

@@ -97,6 +97,15 @@ db.ts              libsql client, schema, MIGRATIONS
   - Lockout: 5 failures per IP lock it for 10 minutes, stored in the `login_attempts` table so it holds across
     Workers isolates.
   - Every `/api/admin/*` handler starts with `await requireAdmin(request)`; there is no proxy/middleware.
+- **Telegram reminders** (`lib/telegram.ts`, optional; off without `TELEGRAM_BOT_TOKEN`):
+  - Bots can't message phone numbers, so the customer opts in: DoneStep links to
+    `t.me/<bot>?start=<lang>_<token>`. `/api/availability` exposes only `shop.telegramBot` (the username).
+  - `POST /api/telegram/webhook` (checks `X-Telegram-Bot-Api-Secret-Token`, always answers 200 after the check)
+    stores `telegram_chat_id`/`telegram_lang` on the appointment and sends the confirmation.
+  - `custom-worker.ts` is the Worker entry: OpenNext's `fetch` plus an hourly `scheduled` handler that calls
+    `POST /api/telegram/reminders` in-process (`x-cron-secret` = `TELEGRAM_WEBHOOK_SECRET`). `sendDueReminders`
+    sends tomorrow's reminders from 18:00 shop time and stamps `reminder_sent_at` after each send.
+  - Messages are plain text (no parse mode). `TELEGRAM_API_URL` exists only to point tests at a mock server.
 
 **Client:**
 
@@ -140,6 +149,8 @@ db.ts              libsql client, schema, MIGRATIONS
   - `@libsql/client` resolves to its web build under the `workerd` condition. `db.ts` refuses `file:` URLs on
     Workers and creates a fresh client per request there (Workers forbid sharing I/O objects across requests).
   - Vercel's free plan is non-commercial, so it was ruled out.
+  - Telegram needs 4 more dashboard variables (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`,
+    `TELEGRAM_WEBHOOK_SECRET`, `SITE_URL`) and a one-time `setWebhook` call; see README.
 - A Cloudflare quick tunnel (`cloudflared tunnel --url http://localhost:3001`) was used for a temporary preview from
   this PC. It is not the deployment.
 - Still unconfirmed with the shop: real opening hours (the defaults were inferred from ebarber), plus `shop.area`

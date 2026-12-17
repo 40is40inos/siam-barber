@@ -46,7 +46,7 @@ async function pbkdf2(password: string, salt: string, iterations: number): Promi
   return b64url(bits);
 }
 
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);
   return ab.length === bb.length && timingSafeEqual(ab, bb);

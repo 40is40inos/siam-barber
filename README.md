@@ -95,6 +95,25 @@ DATABASE_URL=file:/var/lib/siam-barber/siam.db npm start
 
 The tables are created on the first request.
 
+## Telegram reminders (optional, free)
+
+Customers tap **Get a reminder on Telegram** on the confirmation screen. The bot confirms the booking, then sends a
+reminder at 18:00 (shop time) the day before. Without the variables below the button is hidden and nothing is sent.
+
+1. In Telegram, talk to **@BotFather** → `/newbot`. Note the bot's username and its token.
+2. In the Worker's **Settings → Variables and Secrets**, add:
+   - `TELEGRAM_BOT_TOKEN` (Secret): the token from BotFather.
+   - `TELEGRAM_BOT_USERNAME`: the username without `@`, e.g. `SiamBarberBot`.
+   - `TELEGRAM_WEBHOOK_SECRET` (Secret): any long random string (letters, digits, `_`, `-`).
+   - `SITE_URL`: the site address, e.g. `https://siam-barber.<you>.workers.dev`.
+3. Register the webhook once (PowerShell, same values):
+   ```powershell
+   Invoke-RestMethod "https://api.telegram.org/bot<TOKEN>/setWebhook" -Method Post -Body @{ url = "<SITE_URL>/api/telegram/webhook"; secret_token = "<WEBHOOK_SECRET>"; allowed_updates = '["message"]' }
+   ```
+4. The hourly cron (`wrangler.jsonc` → `triggers`) is deployed with the Worker; nothing else to set up.
+
+Each reminder goes out once (`reminder_sent_at`). If a customer blocks the bot, their chat is forgotten.
+
 ## Project structure
 
 ```text
@@ -113,6 +132,7 @@ src/
     ├── auth.ts               # admin password, sessions, lockout
     ├── db.ts                 # libSQL client, schema, migrations
     ├── settings*.ts          # shop settings, defaults, validation
+    ├── telegram.ts           # optional Telegram confirmations and reminders
     └── i18n.ts               # Greek and English texts
 ```
 

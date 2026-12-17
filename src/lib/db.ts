@@ -49,11 +49,15 @@ CREATE TABLE IF NOT EXISTS login_attempts (
  * - appointments.minutes: length of that booking, so changing the slot length never double-books.
  * - closed_days.note: optional reason shown to customers ("Χριστούγεννα").
  * - appointments.note: optional note from the customer or the barber ("μόνο ψαλίδι").
+ * - appointments.telegram_*: the customer's Telegram chat (opt-in) and when the reminder went out.
  */
 const MIGRATIONS = [
   "ALTER TABLE appointments ADD COLUMN minutes INTEGER",
   "ALTER TABLE closed_days ADD COLUMN note TEXT",
   "ALTER TABLE appointments ADD COLUMN note TEXT",
+  "ALTER TABLE appointments ADD COLUMN telegram_chat_id TEXT",
+  "ALTER TABLE appointments ADD COLUMN telegram_lang TEXT",
+  "ALTER TABLE appointments ADD COLUMN reminder_sent_at TEXT",
 ];
 
 /** Length assumed for bookings made before appointments.minutes existed. */

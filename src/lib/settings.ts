@@ -30,6 +30,8 @@ export type PublicShop = {
   services: { id: string; name: Localized; price: number }[];
   hours: WeekHours;
   slotMinutes: number;
+  /** Telegram bot username for reminders; only set when the bot is configured. */
+  telegramBot?: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
