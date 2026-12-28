@@ -17,6 +17,8 @@ export type Service = {
 export const shop = {
   name: "Siam Barber",
   barber: { el: "Αλκιβιάδης Σ.", en: "Alkiviadis S." } satisfies Localized,
+  /** Shown in the privacy notice. */
+  phone: "+306983203567",
   /** Shown under the hours. Leave empty to hide. */
   area: { el: "", en: "" } satisfies Localized,
   /** Google Maps link for the "Directions" button. Leave empty to hide. */

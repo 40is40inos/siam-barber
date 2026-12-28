@@ -223,19 +223,26 @@ export function AdminSettings({
             on={draft.telegram}
             onChange={(on) => update((d) => ({ ...d, telegram: on }))}
           />
-          <Field label={a.reminderTime} hint={a.reminderHint}>
-            <select
-              value={draft.reminderHour}
-              onChange={(e) => update((d) => ({ ...d, reminderHour: Number(e.target.value) }))}
-              className={`${inputCls} max-w-[8rem] tabular`}
-            >
-              {REMINDER_HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {fromMinutes(h * 60)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <HourField
+            label={a.telegramTime}
+            hint={a.reminderHint}
+            value={draft.reminderHour}
+            onChange={(h) => update((d) => ({ ...d, reminderHour: h }))}
+          />
+          <SwitchRow
+            label={a.smsOption}
+            hint={a.smsHint}
+            on={draft.sms}
+            onChange={(on) => update((d) => ({ ...d, sms: on }))}
+          />
+          {draft.sms && (
+            <HourField
+              label={a.smsTime}
+              hint={a.reminderHint}
+              value={draft.smsHour}
+              onChange={(h) => update((d) => ({ ...d, smsHour: h }))}
+            />
+          )}
         </div>
       </Section>
 
@@ -340,6 +347,24 @@ function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string;
       </span>
       <Switch on={on} label={label} onChange={onChange} />
     </div>
+  );
+}
+
+function HourField({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (h: number) => void }) {
+  return (
+    <Field label={label} hint={hint}>
+      <select
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className={`${inputCls} max-w-[8rem] tabular`}
+      >
+        {REMINDER_HOURS.map((h) => (
+          <option key={h} value={h}>
+            {fromMinutes(h * 60)}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }
 

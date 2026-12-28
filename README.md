@@ -99,8 +99,8 @@ The tables are created on the first request.
 
 Customers tap **Get a reminder on Telegram** on the confirmation screen. The bot confirms the booking, then sends a
 reminder the day before, at the hour set in **Admin → Settings → Notifications** (18:00 by default, shop time). The
-barber can also hide the Telegram or calendar buttons there (customers already linked still get reminders). Without the variables below the button is hidden
-and nothing is sent.
+barber can also hide the Telegram or calendar buttons there (customers already linked still get reminders). Without
+the variables below the button is hidden and nothing is sent.
 
 1. In Telegram, talk to **@BotFather** → `/newbot`. Note the bot's username and its token.
 2. In the Worker's **Settings → Variables and Secrets**, add:
@@ -115,6 +115,22 @@ and nothing is sent.
 4. The hourly cron (`wrangler.jsonc` → `triggers`) is deployed with the Worker; nothing else to set up.
 
 Each reminder goes out once (`reminder_sent_at`). If a customer blocks the bot, their chat is forgotten.
+
+## SMS reminders (optional, paid)
+
+One short SMS the day before, through [web2sms.gr](https://www.web2sms.gr). No SMS is sent for confirmation. It goes
+only to Greek mobiles, and not to customers linked to Telegram. The text always fits in one SMS.
+
+1. In web2sms.gr, open **Προγραμματιστές (API)** and create a key. If the menu is missing, ask them to enable the API.
+   Have a sender name approved (e.g. `SiamBarber`) and buy credits.
+2. In the Worker's **Runtime variables and secrets**, add:
+   - `WEB2SMS_API_KEY` (Secret): the key.
+   - `WEB2SMS_SENDER`: the approved sender name, exactly as in the account.
+   - `TELEGRAM_WEBHOOK_SECRET` must be set too, even without Telegram: it protects the hourly job.
+3. In **Admin → Settings → Notifications**, switch **SMS reminder** on and choose the time.
+
+Failed messages are retried every hour until 21:00. Errors (e.g. no credits) appear in the Worker's logs as
+`sms reminder`.
 
 ## Project structure
 
@@ -135,6 +151,7 @@ src/
     ├── db.ts                 # libSQL client, schema, migrations
     ├── settings*.ts          # shop settings, defaults, validation
     ├── telegram.ts           # optional Telegram confirmations and reminders
+    ├── sms.ts                # optional SMS reminders (web2sms.gr)
     └── i18n.ts               # Greek and English texts
 ```
 

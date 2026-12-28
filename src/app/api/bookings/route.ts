@@ -17,6 +17,8 @@ export async function POST(request: NextRequest) {
     name: body.name,
     phone: body.phone,
     note: body.note,
+    lang: body.lang,
+    userAgent: request.headers.get("user-agent"),
   });
   if (!result.ok) return fail(result.error, STATUS[result.error] ?? 400);
   return json({ ok: true, booking: result.booking }, 201);

@@ -3,7 +3,7 @@
 	"main": "custom-worker.ts",
 	"name": "siam-barber",
 	"compatibility_date": "2026-11-13",
-	// Keep variables/secrets set in the Cloudflare dashboard (DATABASE_URL, TELEGRAM_*, …) across deploys.
+	// Keep variables/secrets set in the Cloudflare dashboard (DATABASE_URL, TELEGRAM_*, WEB2SMS_*, …) across deploys.
 	"keep_vars": true,
 	"compatibility_flags": [
 		"nodejs_compat",
@@ -21,7 +21,7 @@
 			"service": "siam-barber"
 		}
 	],
-	// Hourly: sends Telegram reminders (see custom-worker.ts).
+	// Hourly: sends Telegram and SMS reminders (see custom-worker.ts).
 	"triggers": { "crons": ["0 * * * *"] },
 	"images": {
 		// Enable image optimization

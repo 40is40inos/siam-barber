@@ -29,6 +29,9 @@ export const dict = {
     book: "Κλείσε ραντεβού",
     booking: "Κλείνουμε…",
     noVerify: "Χωρίς κωδικούς και επιβεβαιώσεις. Αν δεν μπορείς να έρθεις, ακύρωσε με ένα πάτημα.",
+    privacyLink: "Πώς χρησιμοποιούμε τα στοιχεία σου",
+    privacy: "Απόρρητο",
+    privacyBack: "Πίσω στις κρατήσεις",
     errors: {
       invalid_name: "Γράψε το όνομά σου.",
       invalid_phone: "Γράψε ένα έγκυρο τηλέφωνο, π.χ. 691 234 5678.",
@@ -101,6 +104,9 @@ export const dict = {
     book: "Book appointment",
     booking: "Booking…",
     noVerify: "No passwords, no codes. If you can't make it, cancel with one tap.",
+    privacyLink: "How we use your details",
+    privacy: "Privacy",
+    privacyBack: "Back to booking",
     errors: {
       invalid_name: "Please enter your name.",
       invalid_phone: "Enter a valid phone number, e.g. 691 234 5678.",

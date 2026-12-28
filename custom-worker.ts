@@ -1,6 +1,6 @@
 /**
  * Worker entry (wrangler.jsonc `main`): OpenNext's generated worker, plus an hourly cron that sends
- * Telegram reminders. The cron calls the app's own /api/telegram/reminders in-process, so all logic
+ * Telegram and SMS reminders. The cron calls the app's own /api/reminders in-process, so all logic
  * stays in src/lib and is bundled once.
  */
 // ts-ignore, not ts-expect-error: the file exists after a build and is missing before one.
@@ -15,7 +15,7 @@ const worker = {
   fetch: handler.fetch,
   async scheduled(_event: unknown, env: Env, ctx: Ctx) {
     if (!env.TELEGRAM_WEBHOOK_SECRET) return;
-    const request = new Request("https://cron.internal/api/telegram/reminders", {
+    const request = new Request("https://cron.internal/api/reminders", {
       method: "POST",
       headers: { "x-cron-secret": env.TELEGRAM_WEBHOOK_SECRET },
     });

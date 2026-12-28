@@ -70,6 +70,10 @@ db.ts              libsql client, schema, MIGRATIONS
 - **Database tables:**
   - `appointments`: holds both bookings and blocks (`kind`), with `status` active/cancelled, `minutes` (length when
     booked), `source` online/admin, optional `note`, and a random `token` (the customer's cancel key).
+    Rows are never deleted, but the hourly job clears name, phone, note and Telegram chat after `KEEP_YEARS`
+    (`lib/privacy.ts`). The public notice at `/privacy` lists everything stored: update it when adding a column. For insights (stored, not shown anywhere yet): `price` when booked, `lang`, `device`,
+    `os` (from the User-Agent, `lib/device.ts`), `calendar` (links tapped, e.g. `google,apple`). `telegram_lang` set = opted in to
+    Telegram, even if `telegram_chat_id` was cleared later.
   - `closed_days`: holidays and closed days, with an optional `note` shown to customers.
   - `settings`: a single `"shop"` JSON row.
   - **Schema changes:** append an `ALTER TABLE` to `MIGRATIONS` in `db.ts`. Each runs at startup and "duplicate
@@ -103,12 +107,18 @@ db.ts              libsql client, schema, MIGRATIONS
   - `POST /api/telegram/webhook` (checks `X-Telegram-Bot-Api-Secret-Token`, always answers 200 after the check)
     stores `telegram_chat_id`/`telegram_lang` on the appointment and sends the confirmation.
   - `custom-worker.ts` is the Worker entry: OpenNext's `fetch` plus an hourly `scheduled` handler that calls
-    `POST /api/telegram/reminders` in-process (`x-cron-secret` = `TELEGRAM_WEBHOOK_SECRET`). `sendDueReminders`
+    `POST /api/reminders` in-process (`x-cron-secret` = `TELEGRAM_WEBHOOK_SECRET`). `sendDueReminders`
     sends tomorrow's reminders from `settings.reminderHour` (shop time, whole hours only because the cron is hourly)
     and stamps `reminder_sent_at` after each send.
   - `settings.telegram` off only hides the button: customers who already opted in still get their messages.
     `settings.calendar` off only hides the calendar links in DoneStep.
   - Messages are plain text (no parse mode). `TELEGRAM_API_URL` exists only to point tests at a mock server.
+- **SMS reminders** (`lib/sms.ts`, web2sms.gr; off without `WEB2SMS_API_KEY`/`WEB2SMS_SENDER` or with `settings.sms`
+  off, the default because each costs money):
+  - `/api/reminders` runs them after Telegram, from `settings.smsHour`. Skipped: customers linked to Telegram,
+    non-Greek-mobile numbers, and bookings made after that hour today. Sent ones are stamped `sms_sent_at`.
+  - The text must stay under 160 characters. web2sms strips `#` and `_`, so it can't carry the cancel link.
+  - `reference` makes web2sms ignore duplicates for 24 hours, so retries are safe. `WEB2SMS_API_URL` is for tests only.
 
 **Client:**
 

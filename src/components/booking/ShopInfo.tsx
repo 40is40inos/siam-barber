@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import Link from "next/link";
 import { shop, type Lang } from "@/lib/config";
 import { hoursSummary } from "@/lib/hours";
 import { price, type Dict } from "@/lib/i18n";
@@ -79,6 +80,10 @@ export function ShopInfo({
             </a>
           </>
         )}
+        {" · "}
+        <Link href="/privacy" className="text-ink link-draw">
+          {t.privacy}
+        </Link>
       </motion.p>
     </div>
   );

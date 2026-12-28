@@ -2,6 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Client, Row, Transaction } from "@libsql/client";
 import type { Localized } from "./config";
 import { LEGACY_MINUTES, db, isUniqueViolation } from "./db";
+import { deviceOf } from "./device";
+import { KEEP_YEARS } from "./privacy";
 import { activeServices, findService, type Settings } from "./settings";
 import { getSettings } from "./settings-store";
 import {
@@ -169,6 +171,8 @@ export async function createBooking(input: {
   name: unknown;
   phone: unknown;
   note?: unknown;
+  lang?: unknown;
+  userAgent: string | null;
 }): Promise<{ ok: true; booking: PublicBooking } | { ok: false; error: BookingError }> {
   const settings = await getSettings();
   const name = normalizeName(input.name);
@@ -192,6 +196,8 @@ export async function createBooking(input: {
   if (!isFutureEnough(date, time, settings.minLeadMinutes, now)) return { ok: false, error: "past" };
 
   const minutes = settings.slotMinutes;
+  const lang = input.lang === "el" || input.lang === "en" ? input.lang : null;
+  const { device, os } = deviceOf(input.userAgent);
   const token = newToken();
   try {
     const error = await inWriteTx(async (tx): Promise<BookingError | null> => {
@@ -209,9 +215,24 @@ export async function createBooking(input: {
       if (clashes(await busyOn(tx, date), time, minutes)) return "taken";
 
       await tx.execute({
-        sql: `INSERT INTO appointments (id, token, date, time, minutes, kind, service, name, phone, note, source, created_at)
-              VALUES (?, ?, ?, ?, ?, 'booking', ?, ?, ?, ?, 'online', ?)`,
-        args: [randomUUID(), token, date, time, minutes, service.id, name, phone, note, nowIso()],
+        sql: `INSERT INTO appointments (id, token, date, time, minutes, kind, service, price, name, phone, note, source, created_at, lang, device, os)
+              VALUES (?, ?, ?, ?, ?, 'booking', ?, ?, ?, ?, ?, 'online', ?, ?, ?, ?)`,
+        args: [
+          randomUUID(),
+          token,
+          date,
+          time,
+          minutes,
+          service.id,
+          service.price,
+          name,
+          phone,
+          note,
+          nowIso(),
+          lang,
+          device,
+          os,
+        ],
       });
       return null;
     });
@@ -274,6 +295,31 @@ export async function cancelByToken(
     args: [nowIso(), token],
   });
   return { ok: true };
+}
+
+/** Adds a tapped calendar to the booking's list ("google,apple"). Whether they saved the event is unknown. */
+export async function recordCalendar(token: string, app: unknown): Promise<boolean> {
+  if (app !== "google" && app !== "apple" && app !== "outlook") return false;
+  const client = await db();
+  await client.execute({
+    sql: `UPDATE appointments SET calendar = CASE WHEN calendar IS NULL THEN ? ELSE calendar || ',' || ? END
+          WHERE token = ? AND status = 'active' AND (calendar IS NULL OR instr(calendar, ?) = 0)`,
+    args: [app, app, token, app],
+  });
+  return true;
+}
+
+/** Removes what identifies the customer from bookings older than KEEP_YEARS, as the privacy notice promises. */
+export async function eraseOldPersonalData(now = new Date()): Promise<number> {
+  const { date } = shopNow(now);
+  const before = `${Number(date.slice(0, 4)) - KEEP_YEARS}${date.slice(4)}`;
+  const client = await db();
+  const res = await client.execute({
+    sql: `UPDATE appointments SET name = NULL, phone = NULL, note = NULL, telegram_chat_id = NULL
+          WHERE date < ? AND (name IS NOT NULL OR phone IS NOT NULL OR note IS NOT NULL OR telegram_chat_id IS NOT NULL)`,
+    args: [before],
+  });
+  return res.rowsAffected;
 }
 
 /* ------------------------------------------------------------------ */
@@ -354,6 +400,7 @@ async function adminInsert(fields: {
   time: string;
   kind: "booking" | "block";
   service?: string | null;
+  price?: number;
   name?: string | null;
   phone?: string | null;
   note?: string | null;
@@ -364,8 +411,8 @@ async function adminInsert(fields: {
     const taken = await inWriteTx(async (tx) => {
       if (clashes(await busyOn(tx, fields.date), fields.time, minutes)) return true;
       await tx.execute({
-        sql: `INSERT INTO appointments (id, token, date, time, minutes, kind, service, name, phone, note, source, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'admin', ?)`,
+        sql: `INSERT INTO appointments (id, token, date, time, minutes, kind, service, price, name, phone, note, source, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'admin', ?)`,
         args: [
           randomUUID(),
           newToken(),
@@ -374,6 +421,7 @@ async function adminInsert(fields: {
           minutes,
           fields.kind,
           fields.service ?? null,
+          fields.price ?? null,
           fields.name ?? null,
           fields.phone ?? null,
           fields.note ?? null,
@@ -410,7 +458,16 @@ export async function adminBook(input: {
   const offered = activeServices(await getSettings());
   const service = typeof input.service === "string" ? offered.find((s) => s.id === input.service) : offered[0];
   if (!service) return { ok: false, error: "invalid_service" };
-  return adminInsert({ date: input.date, time: input.time, kind: "booking", service: service.id, name, phone, note });
+  return adminInsert({
+    date: input.date,
+    time: input.time,
+    kind: "booking",
+    service: service.id,
+    price: service.price,
+    name,
+    phone,
+    note,
+  });
 }
 
 /** Cancels a booking or removes a block. */

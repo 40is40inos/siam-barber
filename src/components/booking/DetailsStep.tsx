@@ -72,7 +72,7 @@ export function DetailsStep({
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, time, service, name, phone, note, website: form.get("website") }),
+        body: JSON.stringify({ date, time, service, name, phone, note, lang, website: form.get("website") }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
@@ -247,7 +247,13 @@ export function DetailsStep({
             )}
           </AnimatePresence>
         </button>
-        <p className="text-center text-[0.8rem] leading-relaxed text-muted">{t.noVerify}</p>
+        <p className="text-center text-[0.8rem] leading-relaxed text-muted">
+          {t.noVerify}{" "}
+          {/* New tab, so a half-filled form isn't lost. */}
+          <a href="/privacy" target="_blank" className="text-ink link-draw">
+            {t.privacyLink}
+          </a>
+        </p>
       </div>
     </form>
   );

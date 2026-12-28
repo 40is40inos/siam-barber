@@ -27,8 +27,12 @@ export type Settings = {
   calendar: boolean;
   /** Offer the Telegram button. Off doesn't stop messages to customers who already opted in. */
   telegram: boolean;
-  /** Shop-local hour, on the day before, from which reminders go out. Whole hours: the cron is hourly. */
+  /** Shop-local hour, on the day before, from which Telegram reminders go out. Whole hours: the cron is hourly. */
   reminderHour: number;
+  /** Send SMS reminders (needs the web2sms.gr variables, see sms.ts). Each one costs money. */
+  sms: boolean;
+  /** Like reminderHour, for SMS. */
+  smsHour: number;
 };
 
 /** What the customer page needs to know. */
@@ -51,6 +55,8 @@ export const DEFAULT_SETTINGS: Settings = {
   calendar: true,
   telegram: true,
   reminderHour: 18,
+  sms: false,
+  smsHour: 18,
 };
 
 export const SLOT_CHOICES = [15, 20, 30, 40, 45, 50, 60, 75, 90, 120];
@@ -91,6 +97,7 @@ export type SettingsError =
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const isHour = (v: unknown): v is number => typeof v === "number" && REMINDER_HOURS.includes(v);
 const isInt = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 
@@ -165,12 +172,13 @@ export function validateSettings(input: unknown): { ok: true; settings: Settings
   }
 
   // Notifications
-  const { calendar, telegram, reminderHour } = raw;
+  const { calendar, telegram, reminderHour, sms, smsHour } = raw;
   if (
     typeof calendar !== "boolean" ||
     typeof telegram !== "boolean" ||
-    typeof reminderHour !== "number" ||
-    !REMINDER_HOURS.includes(reminderHour)
+    !isHour(reminderHour) ||
+    typeof sms !== "boolean" ||
+    !isHour(smsHour)
   ) {
     return { ok: false, error: "invalid" };
   }
@@ -187,6 +195,8 @@ export function validateSettings(input: unknown): { ok: true; settings: Settings
       calendar,
       telegram,
       reminderHour,
+      sms,
+      smsHour,
     },
   };
 }

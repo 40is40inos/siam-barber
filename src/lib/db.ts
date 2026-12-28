@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS login_attempts (
  * - closed_days.note: optional reason shown to customers ("Χριστούγεννα").
  * - appointments.note: optional note from the customer or the barber ("μόνο ψαλίδι").
  * - appointments.telegram_*: the customer's Telegram chat (opt-in) and when the reminder went out.
+ * - appointments.sms_sent_at: when the SMS reminder went out.
+ * - appointments.price … calendar: for the barber's insights. Price when booked, the customer's language,
+ *   device and system, and the calendar links they tapped. Unknown (NULL) for older bookings.
  */
 const MIGRATIONS = [
   "ALTER TABLE appointments ADD COLUMN minutes INTEGER",
@@ -58,6 +61,12 @@ const MIGRATIONS = [
   "ALTER TABLE appointments ADD COLUMN telegram_chat_id TEXT",
   "ALTER TABLE appointments ADD COLUMN telegram_lang TEXT",
   "ALTER TABLE appointments ADD COLUMN reminder_sent_at TEXT",
+  "ALTER TABLE appointments ADD COLUMN sms_sent_at TEXT",
+  "ALTER TABLE appointments ADD COLUMN price REAL",
+  "ALTER TABLE appointments ADD COLUMN lang TEXT",
+  "ALTER TABLE appointments ADD COLUMN device TEXT",
+  "ALTER TABLE appointments ADD COLUMN os TEXT",
+  "ALTER TABLE appointments ADD COLUMN calendar TEXT",
 ];
 
 /** Length assumed for bookings made before appointments.minutes existed. */

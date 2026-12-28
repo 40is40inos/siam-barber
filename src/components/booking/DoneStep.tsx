@@ -32,6 +32,15 @@ export function DoneStep({
   const google = googleCalendarUrl(booking, lang, origin);
   const outlook = outlookCalendarUrl(booking, lang, origin);
   const ics = icsPath(booking.token, lang);
+  // Only for the barber's insights, so failures are ignored. keepalive: the tap may leave the page.
+  const noteCalendar = (app: "google" | "apple" | "outlook") => () => {
+    fetch(`/api/bookings/${booking.token}/calendar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ app }),
+      keepalive: true,
+    }).catch(() => {});
+  };
 
   return (
     <div className="flex flex-col items-center gap-7 text-center">
@@ -82,6 +91,7 @@ export function DoneStep({
         {calendar && (
           <a
             href={apple ? ics : google}
+            onClick={noteCalendar(apple ? "apple" : "google")}
             target={apple ? undefined : "_blank"}
             rel="noopener noreferrer"
             className="btn btn--primary h-13 w-full py-4"
@@ -104,15 +114,27 @@ export function DoneStep({
         {calendar && (
           <p className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-faint">
             <span>{t.otherCalendars}</span>
-            <a href={google} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
+            <a
+              href={google}
+              onClick={noteCalendar("google")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted link-draw hover:text-ink"
+            >
               Google
             </a>
             <span aria-hidden>·</span>
-            <a href={ics} className="text-muted link-draw hover:text-ink">
+            <a href={ics} onClick={noteCalendar("apple")} className="text-muted link-draw hover:text-ink">
               Apple
             </a>
             <span aria-hidden>·</span>
-            <a href={outlook} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
+            <a
+              href={outlook}
+              onClick={noteCalendar("outlook")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted link-draw hover:text-ink"
+            >
               Outlook
             </a>
           </p>
