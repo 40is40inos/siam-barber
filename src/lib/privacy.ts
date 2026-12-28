@@ -27,7 +27,7 @@ export const privacy: Record<Lang, Notice> = {
         title: "Τι κρατάμε",
         list: [
           "Όνομα, τηλέφωνο και τη σημείωση, αν γράψεις.",
-          "Το ραντεβού σου: μέρα, ώρα, υπηρεσία, τιμή, πότε το έκλεισες και αν ακυρώθηκε.",
+          "Το ραντεβού σου: μέρα, ώρα, υπηρεσία, τιμή, πότε το έκλεισες, αν ακυρώθηκε και αν δεν ήρθες.",
           "Γλώσσα, είδος συσκευής (κινητό, tablet ή υπολογιστής) και σύστημα (π.χ. Android).",
           "Ποιο ημερολόγιο πάτησες, αν ζήτησες υπενθύμιση στο Telegram και πότε στάλθηκε κάθε υπενθύμιση.",
           "Αν επιλέξεις Telegram, τον αριθμό συνομιλίας σου με το bot, για να σου στέλνουμε μηνύματα.",
@@ -38,7 +38,7 @@ export const privacy: Record<Lang, Notice> = {
         list: [
           "Για να κρατήσουμε το ραντεβού σου και να επικοινωνήσουμε μαζί σου γι' αυτό. Χωρίς όνομα και τηλέφωνο δεν γίνεται κράτηση από τη σελίδα.",
           "Για να σου στείλουμε υπενθύμιση: στο Telegram μόνο αν το ζητήσεις, ή με SMS αν το κουρείο το έχει ενεργό. Αν δεν θέλεις SMS, πες το μας.",
-          "Για στατιστικά του κουρείου, π.χ. ποιες ώρες έχουν κίνηση. Αυτό βασίζεται στο έννομο συμφέρον μας να οργανώνουμε το μαγαζί.",
+          "Για στατιστικά του κουρείου, π.χ. ποιες ώρες έχουν κίνηση και ποιοι πελάτες έρχονται τακτικά. Αυτό βασίζεται στο έννομο συμφέρον μας να οργανώνουμε το μαγαζί.",
         ],
       },
       {
@@ -80,7 +80,7 @@ export const privacy: Record<Lang, Notice> = {
         title: "What we keep",
         list: [
           "Your name, phone number and note, if you write one.",
-          "Your appointment: day, time, service, price, when you booked and whether it was cancelled.",
+          "Your appointment: day, time, service, price, when you booked, whether it was cancelled and whether you didn't come.",
           "Language, type of device (phone, tablet or computer) and system (e.g. Android).",
           "Which calendar you tapped, whether you asked for a Telegram reminder and when each reminder was sent.",
           "If you choose Telegram, your chat number with the bot, so we can message you.",
@@ -91,7 +91,7 @@ export const privacy: Record<Lang, Notice> = {
         list: [
           "To keep your appointment and contact you about it. Without a name and phone number you can't book on this site.",
           "To remind you: on Telegram only if you ask, or by SMS if the shop has it switched on. If you don't want SMS, tell us.",
-          "For the shop's statistics, e.g. which hours are busy. This relies on our legitimate interest in running the shop well.",
+          "For the shop's statistics, e.g. which hours are busy and which customers come regularly. This relies on our legitimate interest in running the shop well.",
         ],
       },
       {

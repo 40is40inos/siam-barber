@@ -9,6 +9,7 @@ import { getSettings } from "./settings-store";
 import {
   addDays,
   bookingWindow,
+  fromMinutes,
   hasStarted,
   isDateString,
   isFutureEnough,
@@ -33,6 +34,7 @@ export type Appointment = {
   note: string | null;
   source: "online" | "admin";
   createdAt: string;
+  noShow: boolean;
 };
 
 export type PublicBooking = Pick<Appointment, "date" | "time" | "service" | "name" | "minutes"> & {
@@ -60,6 +62,7 @@ function toAppointment(r: Row): Appointment {
     note: s(r.note),
     source: r.source === "admin" ? "admin" : "online",
     createdAt: String(r.created_at),
+    noShow: r.no_show_at != null,
   };
 }
 
@@ -477,6 +480,18 @@ export async function adminRelease(id: string): Promise<AdminResult> {
     sql: `UPDATE appointments SET status = 'cancelled', cancelled_at = ?, cancelled_by = 'barber'
           WHERE id = ? AND status = 'active'`,
     args: [nowIso(), id],
+  });
+  return res.rowsAffected ? { ok: true } : { ok: false, error: "not_found" };
+}
+
+/** Marks a booking whose time has come as a no-show, or takes the mark back. */
+export async function setNoShow(id: string, noShow: boolean): Promise<AdminResult> {
+  const now = shopNow();
+  const client = await db();
+  const res = await client.execute({
+    sql: `UPDATE appointments SET no_show_at = ?
+          WHERE id = ? AND kind = 'booking' AND status = 'active' AND date || ' ' || time <= ?`,
+    args: [noShow ? nowIso() : null, id, `${now.date} ${fromMinutes(now.minutes)}`],
   });
   return res.rowsAffected ? { ok: true } : { ok: false, error: "not_found" };
 }

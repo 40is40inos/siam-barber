@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
  * - appointments.sms_sent_at: when the SMS reminder went out.
  * - appointments.price … calendar: for the barber's insights. Price when booked, the customer's language,
  *   device and system, and the calendar links they tapped. Unknown (NULL) for older bookings.
+ * - appointments.no_show_at: when the barber marked that the customer didn't come.
  */
 const MIGRATIONS = [
   "ALTER TABLE appointments ADD COLUMN minutes INTEGER",
@@ -67,6 +68,7 @@ const MIGRATIONS = [
   "ALTER TABLE appointments ADD COLUMN device TEXT",
   "ALTER TABLE appointments ADD COLUMN os TEXT",
   "ALTER TABLE appointments ADD COLUMN calendar TEXT",
+  "ALTER TABLE appointments ADD COLUMN no_show_at TEXT",
 ];
 
 /** Length assumed for bookings made before appointments.minutes existed. */

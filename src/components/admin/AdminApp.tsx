@@ -284,7 +284,8 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </div>
       </header>
 
-      <div className="mb-5 flex w-fit rounded-full bg-surface p-1 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--line)]" role="tablist">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex w-fit rounded-full bg-surface p-1 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--line)]" role="tablist">
         {(["schedule", "settings"] as const).map((k) => (
           <button
             key={k}
@@ -306,6 +307,10 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
             </span>
           </button>
         ))}
+      </div>
+      <Link href="/admin/insights" className="btn btn--ghost h-10 px-4 text-sm">
+        {a.insights.title}
+      </Link>
       </div>
 
       {/* Both tabs stay mounted so unsaved settings survive switching back and forth. */}
@@ -643,6 +648,7 @@ function SlotRow({
   const service = settings ? findService(settings, appt?.service) : undefined;
 
   const base = "rounded-2xl px-4 py-3.5 transition-colors duration-150";
+  const faded = slot.started ? "opacity-55" : ""; // not the whole row: its no-show button still works
   const tone = isBooking
     ? "bg-surface shadow-[inset_0_0_0_1px_var(--line-strong)]"
     : isBlock
@@ -650,11 +656,11 @@ function SlotRow({
       : "shadow-[inset_0_0_0_1px_var(--line)]";
 
   return (
-    <li className={`${base} ${tone} ${slot.started ? "opacity-55" : ""}`}>
+    <li className={`${base} ${tone}`}>
       <div className="flex items-center gap-3 sm:gap-4">
-        <span className={`w-12 shrink-0 text-lg font-bold tabular sm:w-14 ${isBooking ? "text-ink" : "text-muted"}`}>{slot.time}</span>
+        <span className={`w-12 shrink-0 text-lg font-bold tabular sm:w-14 ${faded} ${isBooking ? "text-ink" : "text-muted"}`}>{slot.time}</span>
 
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${faded}`}>
           {isBooking ? (
             <>
               <p className="truncate font-semibold">{appt.name || a.noName}</p>
@@ -689,6 +695,24 @@ function SlotRow({
             <p className="truncate text-faint">{slot.started ? "—" : closedDay ? a.closedDayFree : a.free}</p>
           )}
         </div>
+
+        {slot.started && isBooking && (
+          <button
+            type="button"
+            aria-pressed={appt.noShow}
+            onClick={() =>
+              mutate(
+                `/api/admin/appointments/${appt.id}`,
+                { method: "PATCH", body: JSON.stringify({ noShow: !appt.noShow }) },
+                appt.noShow ? "noShowUndone" : "noShowSaved",
+              )
+            }
+            className={`btn h-9 shrink-0 px-3.5 text-sm ${appt.noShow ? "bg-accent/15 text-accent" : "btn--ghost"}`}
+          >
+            {appt.noShow && <span aria-hidden>✓</span>}
+            {a.noShow}
+          </button>
+        )}
 
         {!slot.started && (
           <div className="flex shrink-0 items-center gap-1.5">

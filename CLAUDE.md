@@ -71,7 +71,7 @@ db.ts              libsql client, schema, MIGRATIONS
   - `appointments`: holds both bookings and blocks (`kind`), with `status` active/cancelled, `minutes` (length when
     booked), `source` online/admin, optional `note`, and a random `token` (the customer's cancel key).
     Rows are never deleted, but the hourly job clears name, phone, note and Telegram chat after `KEEP_YEARS`
-    (`lib/privacy.ts`). The public notice at `/privacy` lists everything stored: update it when adding a column. For insights (stored, not shown anywhere yet): `price` when booked, `lang`, `device`,
+    (`lib/privacy.ts`). The public notice at `/privacy` lists everything stored: update it when adding a column. For insights: `price` when booked, `lang`, `device`,
     `os` (from the User-Agent, `lib/device.ts`), `calendar` (links tapped, e.g. `google,apple`). `telegram_lang` set = opted in to
     Telegram, even if `telegram_chat_id` was cleared later.
   - `closed_days`: holidays and closed days, with an optional `note` shown to customers.
@@ -113,6 +113,9 @@ db.ts              libsql client, schema, MIGRATIONS
   - `settings.telegram` off only hides the button: customers who already opted in still get their messages.
     `settings.calendar` off only hides the calendar links in DoneStep.
   - Messages are plain text (no parse mode). `TELEGRAM_API_URL` exists only to point tests at a mock server.
+- **Insights** (`/admin/insights`, `lib/insights.ts`): a "visit" is an active booking whose start has passed and that the
+  barber didn't mark as a no-show (`no_show_at`, set from the schedule; the row stays `active`). All grouping is done in SQL in one batch, to stay within Workers' CPU limit. Old bookings without a
+  stored `price` count at today's price.
 - **SMS reminders** (`lib/sms.ts`, web2sms.gr; off without `WEB2SMS_API_KEY`/`WEB2SMS_SENDER` or with `settings.sms`
   off, the default because each costs money):
   - `/api/reminders` runs them after Telegram, from `settings.smsHour`. Skipped: customers linked to Telegram,
