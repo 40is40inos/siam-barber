@@ -115,7 +115,8 @@ db.ts              libsql client, schema, MIGRATIONS
   - Messages are plain text (no parse mode). `TELEGRAM_API_URL` exists only to point tests at a mock server.
 - **Insights** (`/admin/insights`, `lib/insights.ts`): a "visit" is an active booking whose start has passed and that the
   barber didn't mark as a no-show (`no_show_at`, set from the schedule; the row stays `active`). All grouping is done in SQL in one batch, to stay within Workers' CPU limit. Old bookings without a
-  stored `price` count at today's price.
+  stored `price` count at today's price. "Download data" gets `/api/admin/export?from&to`; the browser builds the CSV
+  (`lib/csv.ts`), also to save Workers' CPU. Add new appointment columns there too.
 - **SMS reminders** (`lib/sms.ts`, web2sms.gr; off without `WEB2SMS_API_KEY`/`WEB2SMS_SENDER` or with `settings.sms`
   off, the default because each costs money):
   - `/api/reminders` runs them after Telegram, from `settings.smsHour`. Skipped: customers linked to Telegram,

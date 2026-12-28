@@ -7,9 +7,10 @@ import { BrandMark } from "@/components/BrandMark";
 import { useLang } from "@/components/LangProvider";
 import { LangToggle } from "@/components/LangToggle";
 import { adminDict } from "@/lib/admin-i18n";
+import { bookingsCsv } from "@/lib/csv";
 import type { Lang } from "@/lib/config";
 import { fmtDate, price } from "@/lib/i18n";
-import type { Customer, Insights, Range } from "@/lib/insights";
+import type { Customer, ExportRow, Insights, Range } from "@/lib/insights";
 import { formatPhone } from "@/lib/validate";
 
 const RANGES: Range[] = ["30d", "3m", "12m", "all"];
@@ -64,6 +65,8 @@ export function InsightsApp() {
       <h1 className="font-display text-2xl font-bold tracking-tight">{t.title}</h1>
       {data && <p className="mt-1 text-muted">{t.upcoming(data.upcoming.count, euros(data.upcoming.income, lang))}</p>}
 
+      <Export t={t} lang={lang} />
+
       <div className="my-5 flex w-fit rounded-full bg-surface p-1 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--line)]" role="group" aria-label={t.period}>
         {RANGES.map((r) => (
           <button
@@ -115,6 +118,73 @@ export function InsightsApp() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Asks for two dates and saves every booking between them as a CSV file. */
+function Export({ t, lang }: { t: Labels; lang: Lang }) {
+  const x = t.export;
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<number | "failed" | null>(null);
+
+  async function download(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/admin/export?from=${from}&to=${to}`, { cache: "no-store" });
+      if (res.status === 401) return router.replace("/admin");
+      if (!res.ok) throw new Error(String(res.status));
+      const { rows }: { rows: ExportRow[] } = await res.json();
+      if (rows.length) {
+        const url = URL.createObjectURL(new Blob([bookingsCsv(rows, t, lang)], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `siam-barber_${from}_${to}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000); // Safari still reads it after the click
+      }
+      setResult(rows.length);
+    } catch {
+      setResult("failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field =
+    "h-11 w-full min-w-0 rounded-xl bg-bg px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:shadow-[inset_0_0_0_1px_var(--accent)]";
+  return (
+    <div className="mt-4">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="btn btn--ghost h-10 px-4 text-sm">
+        {x.open}
+      </button>
+      {open && (
+        <form onSubmit={download} className="mt-3 rounded-[24px] bg-surface p-4 shadow-[inset_0_0_0_1px_var(--line)] sm:p-6">
+          <p className="text-sm text-muted">{x.hint}</p>
+          <div className="mt-4 grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <label className="flex min-w-0 flex-col gap-2 text-sm">
+              {x.from}
+              <input type="date" required value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={field} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-2 text-sm">
+              {x.to}
+              <input type="date" required value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={field} />
+            </label>
+            <button type="submit" disabled={busy} className="btn btn--primary col-span-2 h-11 px-5 text-sm disabled:opacity-60 sm:col-span-1">
+              {x.download}
+            </button>
+          </div>
+          <p role="status" className={`text-sm ${result === null ? "" : "mt-3"} ${result === "failed" ? "text-accent" : "text-muted"}`}>
+            {result === "failed" ? x.failed : result === 0 ? x.empty : result && x.done(result)}
+          </p>
+        </form>
+      )}
+    </div>
   );
 }
 

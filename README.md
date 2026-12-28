@@ -151,6 +151,7 @@ src/
     ├── db.ts                 # libSQL client, schema, migrations
     ├── settings*.ts          # shop settings, defaults, validation
     ├── telegram.ts           # optional Telegram confirmations and reminders
+    ├── csv.ts                # the file downloaded from /admin/insights
     ├── insights.ts           # numbers for /admin/insights
     ├── sms.ts                # optional SMS reminders (web2sms.gr)
     └── i18n.ts               # Greek and English texts

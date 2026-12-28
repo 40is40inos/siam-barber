@@ -1,9 +1,10 @@
 import type { Row } from "@libsql/client";
 import type { Localized } from "./config";
-import { db } from "./db";
+import { db, LEGACY_MINUTES } from "./db";
 import { findService, type Settings } from "./settings";
 import { getSettings } from "./settings-store";
 import { addDays, fromMinutes, shopNow, weekday } from "./time";
+import { formatPhone } from "./validate";
 
 /** Numbers for /admin/insights. Everything is grouped in SQL, because Workers allow very little CPU time. */
 
@@ -194,4 +195,64 @@ export async function getInsights(range: Range, at = new Date()): Promise<Insigh
     regulars: customers(regulars),
     lapsed: customers(lapsed),
   };
+}
+
+export type ExportRow = {
+  date: string;
+  time: string;
+  minutes: number;
+  service: Localized | null;
+  /** Null for bookings from before prices were stored. */
+  price: number | null;
+  state: "done" | "upcoming" | "no_show" | "cancelled";
+  name: string | null;
+  phone: string | null;
+  note: string | null;
+  source: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledBy: string | null;
+  lang: string | null;
+  device: string | null;
+  os: string | null;
+  calendar: string | null;
+  telegram: boolean;
+  telegramSentAt: string | null;
+  smsSentAt: string | null;
+};
+
+/** Every booking between two dates, cancelled ones included. Never the cancel token or the Telegram chat. */
+export async function getExport(from: string, to: string, at = new Date()): Promise<ExportRow[]> {
+  const client = await db();
+  const settings = await getSettings();
+  const { date, minutes } = shopNow(at);
+  const { rows } = await client.execute({
+    sql: `SELECT *, CASE WHEN status = 'cancelled' THEN 'cancelled' WHEN no_show_at IS NOT NULL THEN 'no_show'
+            WHEN date || ' ' || time <= ? THEN 'done' ELSE 'upcoming' END state
+          FROM appointments WHERE kind = 'booking' AND date >= ? AND date <= ? ORDER BY date, time, created_at`,
+    args: [`${date} ${fromMinutes(minutes)}`, from, to],
+  });
+  const text = (v: unknown) => (v == null ? null : String(v));
+  return rows.map((r) => ({
+    date: String(r.date),
+    time: String(r.time),
+    minutes: Number(r.minutes ?? LEGACY_MINUTES),
+    service: findService(settings, text(r.service))?.name ?? null,
+    price: r.price === null ? null : Number(r.price),
+    state: String(r.state) as ExportRow["state"],
+    name: text(r.name),
+    phone: r.phone === null ? null : formatPhone(String(r.phone)),
+    note: text(r.note),
+    source: String(r.source),
+    createdAt: String(r.created_at),
+    cancelledAt: text(r.cancelled_at),
+    cancelledBy: text(r.cancelled_by),
+    lang: text(r.lang),
+    device: text(r.device),
+    os: text(r.os),
+    calendar: text(r.calendar),
+    telegram: r.telegram_lang !== null,
+    telegramSentAt: text(r.reminder_sent_at),
+    smsSentAt: text(r.sms_sent_at),
+  }));
 }
