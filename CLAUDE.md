@@ -104,7 +104,10 @@ db.ts              libsql client, schema, MIGRATIONS
     stores `telegram_chat_id`/`telegram_lang` on the appointment and sends the confirmation.
   - `custom-worker.ts` is the Worker entry: OpenNext's `fetch` plus an hourly `scheduled` handler that calls
     `POST /api/telegram/reminders` in-process (`x-cron-secret` = `TELEGRAM_WEBHOOK_SECRET`). `sendDueReminders`
-    sends tomorrow's reminders from 18:00 shop time and stamps `reminder_sent_at` after each send.
+    sends tomorrow's reminders from `settings.reminderHour` (shop time, whole hours only because the cron is hourly)
+    and stamps `reminder_sent_at` after each send.
+  - `settings.telegram` off only hides the button: customers who already opted in still get their messages.
+    `settings.calendar` off only hides the calendar links in DoneStep.
   - Messages are plain text (no parse mode). `TELEGRAM_API_URL` exists only to point tests at a mock server.
 
 **Client:**

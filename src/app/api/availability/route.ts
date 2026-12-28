@@ -7,5 +7,5 @@ import { telegramBotUsername } from "@/lib/telegram";
 export async function GET() {
   await connection();
   const { today, days, settings } = await getAvailability();
-  return json({ today, days, shop: { ...toPublicShop(settings), telegramBot: telegramBotUsername() } });
+  return json({ today, days, shop: { ...toPublicShop(settings), telegramBot: settings.telegram ? telegramBotUsername() : undefined } });
 }

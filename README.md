@@ -98,7 +98,9 @@ The tables are created on the first request.
 ## Telegram reminders (optional, free)
 
 Customers tap **Get a reminder on Telegram** on the confirmation screen. The bot confirms the booking, then sends a
-reminder at 18:00 (shop time) the day before. Without the variables below the button is hidden and nothing is sent.
+reminder the day before, at the hour set in **Admin → Settings → Notifications** (18:00 by default, shop time). The
+barber can also hide the Telegram or calendar buttons there (customers already linked still get reminders). Without the variables below the button is hidden
+and nothing is sent.
 
 1. In Telegram, talk to **@BotFather** → `/newbot`. Note the bot's username and its token.
 2. In the Worker's **Settings → Variables and Secrets**, add:

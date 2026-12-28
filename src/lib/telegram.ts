@@ -2,16 +2,15 @@ import { getBookingByToken, type PublicBooking } from "./bookings";
 import { shop, type Lang } from "./config";
 import { db } from "./db";
 import { dict, longDate, price } from "./i18n";
+import { getSettings } from "./settings-store";
 import { addDays, shopNow } from "./time";
 
 /**
  * Optional Telegram messages. The customer opts in from the confirmation screen
  * (t.me/<bot>?start=<lang>_<token>); the bot then confirms, and reminds them the day before.
- * Without TELEGRAM_BOT_TOKEN everything here is a no-op.
+ * Without TELEGRAM_BOT_TOKEN everything here is a no-op. The admin's Telegram switch only hides the
+ * button: customers who already opted in still get their messages.
  */
-
-/** Reminders go out from this shop-local hour on the day before the appointment. */
-const REMINDER_HOUR = 18;
 
 export function telegramBotUsername(): string | undefined {
   return (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_BOT_USERNAME) || undefined;
@@ -109,11 +108,12 @@ export async function handleUpdate(update: unknown, origin: string): Promise<voi
   await send(chat, confirmationText(booking, lang, origin));
 }
 
-/** Sends tomorrow's reminders once it is REMINDER_HOUR or later in the shop. Safe to run every hour. */
+/** Sends tomorrow's reminders once the barber's chosen hour has come in the shop. Safe to run every hour. */
 export async function sendDueReminders(origin: string, now = new Date()): Promise<{ sent: number }> {
   if (!process.env.TELEGRAM_BOT_TOKEN) return { sent: 0 };
+  const { reminderHour } = await getSettings();
   const today = shopNow(now);
-  if (today.minutes < REMINDER_HOUR * 60) return { sent: 0 };
+  if (today.minutes < reminderHour * 60) return { sent: 0 };
 
   const client = await db();
   const due = await client.execute({

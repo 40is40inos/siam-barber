@@ -322,7 +322,16 @@ export function BookingApp() {
                   />
                 )}
 
-                {step === "done" && booked && <DoneStep booking={booked} onNew={startOver} lang={lang} t={t} telegramBot={shopInfo.telegramBot} />}
+                {step === "done" && booked && (
+                  <DoneStep
+                    booking={booked}
+                    onNew={startOver}
+                    lang={lang}
+                    t={t}
+                    calendar={shopInfo.calendar}
+                    telegramBot={shopInfo.telegramBot}
+                  />
+                )}
               </motion.div>
             </AnimatePresence>
           </motion.div>

@@ -15,12 +15,14 @@ export function DoneStep({
   onNew,
   lang,
   t,
+  calendar,
   telegramBot,
 }: {
   booking: PublicBooking;
   onNew: () => void;
   lang: Lang;
   t: Dict;
+  calendar: boolean;
   telegramBot?: string;
 }) {
   const service = booking.serviceInfo;
@@ -77,15 +79,17 @@ export function DoneStep({
         transition={{ duration: 0.5, ease, delay: 0.8 }}
       >
         {/* Apple devices open the event in Apple Calendar; everyone else in Google Calendar. */}
-        <a
-          href={apple ? ics : google}
-          target={apple ? undefined : "_blank"}
-          rel="noopener noreferrer"
-          className="btn btn--primary h-13 w-full py-4"
-        >
-          <CalendarIcon />
-          {t.addCalendar}
-        </a>
+        {calendar && (
+          <a
+            href={apple ? ics : google}
+            target={apple ? undefined : "_blank"}
+            rel="noopener noreferrer"
+            className="btn btn--primary h-13 w-full py-4"
+          >
+            <CalendarIcon />
+            {t.addCalendar}
+          </a>
+        )}
         {telegramBot && (
           <a
             href={`https://t.me/${encodeURIComponent(telegramBot)}?start=${lang}_${booking.token}`}
@@ -97,20 +101,22 @@ export function DoneStep({
             {t.telegramRemind}
           </a>
         )}
-        <p className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-faint">
-          <span>{t.otherCalendars}</span>
-          <a href={google} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
-            Google
-          </a>
-          <span aria-hidden>·</span>
-          <a href={ics} className="text-muted link-draw hover:text-ink">
-            Apple
-          </a>
-          <span aria-hidden>·</span>
-          <a href={outlook} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
-            Outlook
-          </a>
-        </p>
+        {calendar && (
+          <p className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-faint">
+            <span>{t.otherCalendars}</span>
+            <a href={google} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
+              Google
+            </a>
+            <span aria-hidden>·</span>
+            <a href={ics} className="text-muted link-draw hover:text-ink">
+              Apple
+            </a>
+            <span aria-hidden>·</span>
+            <a href={outlook} target="_blank" rel="noopener noreferrer" className="text-muted link-draw hover:text-ink">
+              Outlook
+            </a>
+          </p>
+        )}
         <div className="flex items-center justify-between gap-4 px-1 pt-1 text-sm">
           <Link href={`/cancel#${booking.token}`} className="text-muted link-draw transition-colors hover:text-ink">
             {t.cancelLink}

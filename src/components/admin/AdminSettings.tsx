@@ -6,6 +6,7 @@ import { useLang } from "@/components/LangProvider";
 import { adminDict } from "@/lib/admin-i18n";
 import { fmtDate } from "@/lib/i18n";
 import {
+  REMINDER_HOURS,
   SLOT_CHOICES,
   checkDayRanges,
   validateSettings,
@@ -207,6 +208,37 @@ export function AdminSettings({
         </div>
       </Section>
 
+      {/* Notifications */}
+      <Section title={a.notifyTitle} hint={a.notifyHint}>
+        <div className="flex flex-col gap-5">
+          <SwitchRow
+            label={a.calendarOption}
+            hint={a.calendarHint}
+            on={draft.calendar}
+            onChange={(on) => update((d) => ({ ...d, calendar: on }))}
+          />
+          <SwitchRow
+            label={a.telegramOption}
+            hint={a.telegramHint}
+            on={draft.telegram}
+            onChange={(on) => update((d) => ({ ...d, telegram: on }))}
+          />
+          <Field label={a.reminderTime} hint={a.reminderHint}>
+            <select
+              value={draft.reminderHour}
+              onChange={(e) => update((d) => ({ ...d, reminderHour: Number(e.target.value) }))}
+              className={`${inputCls} max-w-[8rem] tabular`}
+            >
+              {REMINDER_HOURS.map((h) => (
+                <option key={h} value={h}>
+                  {fromMinutes(h * 60)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </Section>
+
       {/* Holidays (saved straight away, separate from the form above) */}
       <Holidays today={today} onToast={onToast} onUnauthorized={onUnauthorized} />
 
@@ -277,6 +309,37 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       {children}
       {hint && <span className="text-xs leading-relaxed text-faint">{hint}</span>}
     </label>
+  );
+}
+
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-accent" : "bg-line-strong"}`}
+    >
+      <motion.span
+        className="absolute top-1 left-1 h-5 w-5 rounded-full bg-ink"
+        animate={{ x: on ? 20 : 0 }}
+        transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
+      />
+    </button>
+  );
+}
+
+function SwitchRow({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="min-w-0">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-sm text-muted">{hint}</span>
+      </span>
+      <Switch on={on} label={label} onChange={onChange} />
+    </div>
   );
 }
 
@@ -409,20 +472,11 @@ function DayHours({
     <div className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:gap-6">
       <div className="flex items-center justify-between gap-3 sm:w-44 sm:shrink-0 sm:pt-2">
         <span className="font-semibold">{label}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={open}
-          aria-label={`${label}: ${open ? a.dayOpen : a.dayClosed}`}
-          onClick={() => onChange(open ? [] : [["10:00", "20:00"]])}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${open ? "bg-accent" : "bg-line-strong"}`}
-        >
-          <motion.span
-            className="absolute top-1 left-1 h-5 w-5 rounded-full bg-ink"
-            animate={{ x: open ? 20 : 0 }}
-            transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
-          />
-        </button>
+        <Switch
+          on={open}
+          label={`${label}: ${open ? a.dayOpen : a.dayClosed}`}
+          onChange={(on) => onChange(on ? [["10:00", "20:00"]] : [])}
+        />
       </div>
 
       <div className="min-w-0 flex-1">

@@ -23,6 +23,12 @@ export type Settings = {
   windowDays: number;
   minLeadMinutes: number;
   maxActivePerPhone: number;
+  /** Offer "Add to calendar" after a booking. */
+  calendar: boolean;
+  /** Offer the Telegram button. Off doesn't stop messages to customers who already opted in. */
+  telegram: boolean;
+  /** Shop-local hour, on the day before, from which reminders go out. Whole hours: the cron is hourly. */
+  reminderHour: number;
 };
 
 /** What the customer page needs to know. */
@@ -30,7 +36,8 @@ export type PublicShop = {
   services: { id: string; name: Localized; price: number }[];
   hours: WeekHours;
   slotMinutes: number;
-  /** Telegram bot username for reminders; only set when the bot is configured. */
+  calendar: boolean;
+  /** Telegram bot username for reminders; only set when the bot is configured and switched on. */
   telegramBot?: string;
 };
 
@@ -41,9 +48,14 @@ export const DEFAULT_SETTINGS: Settings = {
   windowDays: booking.windowDays,
   minLeadMinutes: booking.minLeadMinutes,
   maxActivePerPhone: booking.maxActivePerPhone,
+  calendar: true,
+  telegram: true,
+  reminderHour: 18,
 };
 
 export const SLOT_CHOICES = [15, 20, 30, 40, 45, 50, 60, 75, 90, 120];
+/** 08:00 – 22:00, so nobody gets a message at night. */
+export const REMINDER_HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
 
 export function activeServices(s: Pick<Settings, "services">) {
   return s.services.filter((x) => !x.archived);
@@ -58,6 +70,7 @@ export function toPublicShop(s: Settings): PublicShop {
     services: activeServices(s).map(({ id, name, price }) => ({ id, name, price })),
     hours: s.hours,
     slotMinutes: s.slotMinutes,
+    calendar: s.calendar,
   };
 }
 
@@ -151,5 +164,29 @@ export function validateSettings(input: unknown): { ok: true; settings: Settings
     return { ok: false, error: "rules" };
   }
 
-  return { ok: true, settings: { services, hours, slotMinutes, windowDays, minLeadMinutes, maxActivePerPhone } };
+  // Notifications
+  const { calendar, telegram, reminderHour } = raw;
+  if (
+    typeof calendar !== "boolean" ||
+    typeof telegram !== "boolean" ||
+    typeof reminderHour !== "number" ||
+    !REMINDER_HOURS.includes(reminderHour)
+  ) {
+    return { ok: false, error: "invalid" };
+  }
+
+  return {
+    ok: true,
+    settings: {
+      services,
+      hours,
+      slotMinutes,
+      windowDays,
+      minLeadMinutes,
+      maxActivePerPhone,
+      calendar,
+      telegram,
+      reminderHour,
+    },
+  };
 }
